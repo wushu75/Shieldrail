@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<!-- ============ PRIMARY SEO TAGS ============ -->
+<title>Shieldrail — Redact Sensitive Data Before You Paste It Into ChatGPT, Claude, or Gemini</title>
+<meta name="description" content="Shieldrail is a free Chrome extension that scans your text locally before you paste it into ChatGPT, Claude, Gemini, or Perplexity — catching emails, API keys, passwords, and card numbers. Nothing ever leaves your device." />
+<meta name="keywords" content="AI privacy extension, ChatGPT privacy, redact sensitive data, PII scanner chrome extension, API key leak prevention, Claude privacy, prompt privacy, local data redaction, chrome extension privacy AI" />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://www.shieldrail.app/" />
+<meta name="author" content="Shieldrail" />
+
+<!-- ============ OPEN GRAPH / SOCIAL ============ -->
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Shieldrail — Redact Sensitive Data Before You Paste It Into AI Chats" />
+<meta property="og:description" content="A free, local-only Chrome extension that catches emails, API keys, passwords, and card numbers before you send them to ChatGPT, Claude, Gemini, or Perplexity." />
+<meta property="og:url" content="https://www.shieldrail.app/" />
+<meta property="og:site_name" content="Shieldrail" />
+<meta property="og:image" content="https://www.shieldrail.app/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Shieldrail — Redact Sensitive Data Before You Paste It Into AI Chats" />
+<meta name="twitter:description" content="Free Chrome extension. Scans locally. Catches emails, keys, passwords & cards before they reach ChatGPT, Claude, Gemini, or Perplexity." />
+<meta name="twitter:image" content="https://www.shieldrail.app/og-image.png" />
+
+<!-- ============ STRUCTURED DATA: SoftwareApplication ============ -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Shieldrail",
+  "applicationCategory": "BrowserApplication",
+  "operatingSystem": "Chrome",
+  "description": "Shieldrail scans text locally in your browser before you paste it into AI chat tools, flagging and redacting emails, phone numbers, API keys, passwords, credit card numbers, and custom sensitive words.",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "url": "https://www.shieldrail.app/"
+}
+</script>
+
+<!-- ============ STRUCTURED DATA: FAQPage ============ -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Does Shieldrail send my text to a server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Shieldrail scans and redacts text entirely inside your browser using local pattern matching. Nothing you type or paste is ever transmitted to Shieldrail or any third party."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which AI tools does Shieldrail work with?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Shieldrail's warning banner and pre-submit check currently work on ChatGPT (chat.openai.com and chatgpt.com), Claude.ai, Gemini, and Perplexity. The popup scanner works with any text, from any source, at any time."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is Shieldrail really free?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Shieldrail is free forever for individual use, with no account, no trial period, and no paywalled features."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What kinds of sensitive data can Shieldrail detect?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Out of the box, Shieldrail flags email addresses, phone numbers, credit card numbers, Social Security numbers, API keys and tokens (AWS, GitHub, Stripe, Slack, Google, JWTs), passwords and secrets, and IP addresses. You can also add your own custom words or phrases, like project codenames or client names."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do I need to create an account to use Shieldrail?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No account or sign-up is required. Install the extension and it works immediately."
+      }
+    }
+  ]
+}
+</script>
+
+<style>
+  :root {
+    --ink: #0b1220;
+    --ink-soft: #16213a;
+    --rail: #1f6f78;
+    --rail-bright: #2fb8a6;
+    --alert: #d64545;
+    --amber: #e2a33b;
+    --surface: #ffffff;
+    --surface-alt: #f4f6f9;
+    --border: #e1e5ea;
+    --text: #101826;
+    --text-muted: #5b6472;
+    --mono: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
+    --serif: "Fraunces", Georgia, serif;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    color: var(--text);
+    background: var(--surface);
+    line-height: 1.55;
+  }
+
+  h1, h2, h3 { font-family: var(--serif); font-weight: 600; margin: 0; color: var(--ink); }
+  a { color: inherit; }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- Nav ---------- */
+  .nav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+  .brand svg { width: 28px; height: 28px; }
+  .nav-links { display: flex; gap: 28px; font-size: 14px; color: var(--text-muted); }
+  .nav-links a:hover { color: var(--rail); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-weight: 700; font-size: 14px; text-decoration: none;
+    padding: 10px 18px; border-radius: 100px; border: 1px solid transparent;
+    transition: transform .1s ease, box-shadow .15s ease;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: var(--ink); color: #fff; }
+  .btn-primary:hover { box-shadow: 0 8px 20px rgba(11,18,32,.25); }
+  .btn-accent { background: var(--rail-bright); color: #06231f; }
+  .btn-accent:hover { box-shadow: 0 0 0 4px rgba(47,184,166,.2); }
+  .btn-ghost { background: transparent; border-color: var(--border); color: var(--text); }
+
+  @media (max-width: 780px) {
+    .nav-links { display: none; }
+  }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    background: var(--ink);
+    color: #fff;
+    padding: 64px 0 88px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-grid {
+    display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; align-items: center;
+  }
+  .eyebrow {
+    font-family: var(--mono); font-size: 12px; letter-spacing: 1.6px; text-transform: uppercase;
+    color: var(--rail-bright); font-weight: 700; display: inline-block; margin-bottom: 16px;
+  }
+  .hero h1 { font-size: 42px; line-height: 1.1; color: #fff; }
+  .hero h1 em { font-style: normal; color: var(--rail-bright); }
+  .hero p.lede { font-size: 17px; color: rgba(255,255,255,.72); margin: 18px 0 28px; max-width: 480px; }
+  .hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+  .trust-line {
+    margin-top: 22px; display: flex; gap: 20px; flex-wrap: wrap;
+    font-size: 12.5px; color: rgba(255,255,255,.6);
+  }
+  .trust-line span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--rail-bright); }
+
+  /* ---------- Demo panel (signature element) ---------- */
+  .demo-card {
+    background: var(--ink-soft);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.4);
+  }
+  .demo-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .demo-head .label { font-family: var(--mono); font-size: 11px; color: rgba(255,255,255,.5); letter-spacing: .5px; }
+  .demo-toggle {
+    display: flex; background: rgba(255,255,255,.08); border-radius: 100px; padding: 3px; gap: 2px;
+  }
+  .demo-toggle button {
+    font-family: var(--sans); font-size: 11.5px; font-weight: 700; border: none; background: none;
+    color: rgba(255,255,255,.55); padding: 6px 12px; border-radius: 100px; cursor: pointer;
+  }
+  .demo-toggle button.active { background: var(--rail-bright); color: #06231f; }
+  .demo-text {
+    font-family: var(--mono); font-size: 12.5px; line-height: 1.8;
+    background: rgba(0,0,0,.25); border-radius: 10px; padding: 14px; min-height: 160px;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .demo-text .hot { color: #ffb4b4; background: rgba(214,69,69,.18); border-radius: 3px; padding: 0 2px; }
+  .demo-text .tag {
+    display: inline-block; background: rgba(47,184,166,.18); color: var(--rail-bright);
+    border-radius: 4px; padding: 0 6px; font-weight: 700;
+  }
+  .demo-footer {
+    margin-top: 12px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 11.5px; color: rgba(255,255,255,.5);
+  }
+
+  /* ---------- Sections ---------- */
+  section { padding: 76px 0; }
+  .section-head { max-width: 640px; margin: 0 auto 40px; text-align: center; }
+  .section-head .eyebrow { color: var(--rail); }
+  .section-head h2 { font-size: 30px; }
+  .section-head p { color: var(--text-muted); font-size: 15px; margin-top: 10px; }
+
+  /* ---------- Steps ---------- */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .step {
+    border: 1px solid var(--border); border-radius: 14px; padding: 24px; position: relative;
+  }
+  .step .num {
+    font-family: var(--mono); font-size: 13px; color: var(--rail-bright); font-weight: 700;
+    background: var(--ink); display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 8px; margin-bottom: 14px;
+  }
+  .step h3 { font-size: 17px; margin-bottom: 6px; }
+  .step p { font-size: 14px; color: var(--text-muted); margin: 0; }
+
+  /* ---------- Detects grid ---------- */
+  .detects {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+  }
+  .detect-card {
+    background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px; text-align: left;
+  }
+  .detect-card .glyph { font-family: var(--mono); font-size: 11px; color: var(--rail); font-weight: 700; }
+  .detect-card h3 { font-size: 14.5px; margin: 8px 0 4px; }
+  .detect-card p { font-size: 12.5px; color: var(--text-muted); margin: 0; }
+
+  @media (max-width: 900px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr; }
+    .detects { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* ---------- Privacy ---------- */
+  .privacy-section { background: var(--surface-alt); }
+  .privacy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+  .privacy-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+  .privacy-list li { display: flex; gap: 12px; font-size: 14.5px; }
+  .privacy-list li .check {
+    flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--rail-bright);
+    color: #06231f; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
+  }
+  .rail-quote {
+    border-left: 4px solid var(--rail-bright);
+    padding: 4px 0 4px 20px; font-family: var(--serif); font-size: 20px; color: var(--ink);
+  }
+
+  /* ---------- FAQ ---------- */
+  .faq { max-width: 760px; margin: 0 auto; }
+  .faq-item { border-bottom: 1px solid var(--border); padding: 20px 0; }
+  .faq-item summary {
+    cursor: pointer; font-weight: 700; font-size: 15.5px; list-style: none;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .faq-item summary::-webkit-details-marker { display: none; }
+  .faq-item summary::after { content: "+"; font-size: 20px; color: var(--rail); }
+  .faq-item[open] summary::after { content: "–"; }
+  .faq-item p { font-size: 14px; color: var(--text-muted); margin: 10px 0 0; }
+
+  /* ---------- Privacy Policy ---------- */
+  .policy { background: var(--surface); }
+  .policy .wrap { max-width: 820px; }
+  .policy h2 { font-size: 26px; margin-bottom: 6px; }
+  .policy .updated { font-size: 12.5px; color: var(--text-muted); font-family: var(--mono); margin-bottom: 28px; display: block; }
+  .policy h3 { font-family: var(--sans); font-size: 16px; margin: 28px 0 8px; }
+  .policy p, .policy li { font-size: 14.5px; color: var(--text); }
+  .policy ul { padding-left: 20px; }
+
+  /* ---------- Final CTA ---------- */
+  .final-cta {
+    background: var(--ink); color: #fff; text-align: center; padding: 72px 0;
+  }
+  .final-cta h2 { color: #fff; font-size: 30px; }
+  .final-cta p { color: rgba(255,255,255,.7); margin: 12px auto 28px; max-width: 480px; }
+
+  /* ---------- Footer ---------- */
+  footer { padding: 32px 0; border-top: 1px solid var(--border); }
+  footer .wrap { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  footer .foot-links { display: flex; gap: 20px; font-size: 13px; color: var(--text-muted); }
+  footer .foot-links a:hover { color: var(--rail); }
+  .copyright { font-size: 12.5px; color: var(--text-muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Shieldrail logo">
+        <polygon points="50,10 80,20 80,42 64,68 50,82 36,68 20,42 20,20" fill="#0B1220" stroke="#1F6F78" stroke-width="2"/>
+        <rect x="14" y="44" width="72" height="12" fill="#2FB8A6"/>
+        <circle cx="50" cy="50" r="4.5" fill="#ffffff"/>
+      </svg>
+      Shieldrail
+    </div>
+    <div class="nav-links">
+      <a href="#how-it-works">How it works</a>
+      <a href="#detects">What it catches</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <a class="btn btn-primary" href="#get-started">Add to Chrome — Free</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">Free Chrome extension</span>
+      <h1>Redact it <em>before</em><br/>it reaches the AI.</h1>
+      <p class="lede">
+        Shieldrail scans your text locally, right inside your browser, before you paste it
+        into ChatGPT, Claude, Gemini, or Perplexity. It catches emails, API keys, passwords,
+        card numbers, and anything else you tell it to watch for — and nothing ever leaves your device.
+      </p>
+      <div class="hero-ctas">
+        <a class="btn btn-accent" href="#get-started" id="get-started">Add to Chrome — it's free</a>
+        <a class="btn btn-ghost" href="#how-it-works" style="border-color: rgba(255,255,255,.25); color:#fff;">See how it works</a>
+      </div>
+      <div class="trust-line">
+        <span><span class="dot"></span>100% local scanning</span>
+        <span><span class="dot"></span>No account required</span>
+        <span><span class="dot"></span>Free forever for individuals</span>
+      </div>
+    </div>
+
+    <div class="demo-card" aria-label="Live redaction demo">
+      <div class="demo-head">
+        <span class="label">MESSAGE.TXT — PREVIEW</span>
+        <div class="demo-toggle">
+          <button id="btnOriginal" class="active" type="button">Original</button>
+          <button id="btnRedacted" type="button">Protected</button>
+        </div>
+      </div>
+      <div class="demo-text" id="demoText"></div>
+      <div class="demo-footer">
+        <span>3 sensitive items detected</span>
+        <span>Scanned in 4ms · on-device</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="how-it-works">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">How it works</span>
+      <h2>Three steps, no setup required</h2>
+      <p>Shieldrail installs in seconds and starts protecting your next AI conversation immediately.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="num">01</div>
+        <h3>Paste &amp; scan</h3>
+        <p>Paste any text into the Shieldrail popup, or just start typing into ChatGPT, Claude, Gemini, or Perplexity as usual.</p>
+      </div>
+      <div class="step">
+        <div class="num">02</div>
+        <h3>Review what's flagged</h3>
+        <p>Shieldrail highlights emails, keys, passwords, card numbers, and your own custom watchlist words — all scanned locally.</p>
+      </div>
+      <div class="step">
+        <div class="num">03</div>
+        <h3>Send with confidence</h3>
+        <p>Redact in place with one click, or copy a protected version to share elsewhere, complete with a subtle "Protected by Shieldrail" note.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="detects" style="background: var(--surface-alt);">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">What it catches</span>
+      <h2>Built-in detection, tuned for real conversations</h2>
+      <p>Every category below runs as a local pattern match — nothing is sent anywhere to be checked.</p>
+    </div>
+    <div class="detects">
+      <div class="detect-card"><span class="glyph">01</span><h3>Email addresses</h3><p>Personal and work emails, anywhere in the text.</p></div>
+      <div class="detect-card"><span class="glyph">02</span><h3>Phone numbers</h3><p>Common US and international formats.</p></div>
+      <div class="detect-card"><span class="glyph">03</span><h3>Credit card numbers</h3><p>Checksum-validated to cut down on false positives.</p></div>
+      <div class="detect-card"><span class="glyph">04</span><h3>Social Security numbers</h3><p>Standard US SSN formatting.</p></div>
+      <div class="detect-card"><span class="glyph">05</span><h3>API keys &amp; tokens</h3><p>AWS, GitHub, Stripe, Slack, Google, JWTs, and private key blocks.</p></div>
+      <div class="detect-card"><span class="glyph">06</span><h3>Passwords &amp; secrets</h3><p>Common password and secret assignment patterns.</p></div>
+      <div class="detect-card"><span class="glyph">07</span><h3>IP addresses</h3><p>Internal and external IPv4 addresses.</p></div>
+      <div class="detect-card"><span class="glyph">08</span><h3>Your own watchlist</h3><p>Project codenames, client names, anything you add.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="privacy" class="privacy-section">
+  <div class="wrap privacy-grid">
+    <div>
+      <span class="eyebrow">Privacy-first, by architecture</span>
+      <h2 style="font-size:28px; margin-top:8px;">There's no server to trust, because there's no server.</h2>
+      <p class="rail-quote" style="margin-top:24px;">Shieldrail can't leak your data to a backend it doesn't have.</p>
+    </div>
+    <ul class="privacy-list">
+      <li><span class="check">✓</span> All scanning runs locally in your browser using pattern matching — no text is ever uploaded.</li>
+      <li><span class="check">✓</span> No account, sign-up, or login of any kind.</li>
+      <li><span class="check">✓</span> No analytics or tracking of what you scan or redact.</li>
+      <li><span class="check">✓</span> Settings and your custom watchlist are stored only in your browser's local storage.</li>
+      <li><span class="check">✓</span> Free forever for individual use — no trial, no paywall, no upsell.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">FAQ</span>
+      <h2>Common questions</h2>
+    </div>
+    <div class="faq">
+      <details class="faq-item" open>
+        <summary>Does Shieldrail send my text to a server?</summary>
+        <p>No. Shieldrail scans and redacts text entirely inside your browser using local pattern matching. Nothing you type or paste is ever transmitted to Shieldrail or any third party.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Which AI tools does Shieldrail work with?</summary>
+        <p>The pre-submit warning currently works on ChatGPT (chat.openai.com and chatgpt.com), Claude.ai, Gemini, and Perplexity. The popup scanner works with any text, from any source, at any time.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Is Shieldrail really free?</summary>
+        <p>Yes. Shieldrail is free forever for individual use, with no account, no trial period, and no paywalled features.</p>
+      </details>
+      <details class="faq-item">
+        <summary>What kinds of sensitive data can Shieldrail detect?</summary>
+        <p>Out of the box: email addresses, phone numbers, credit card numbers, Social Security numbers, API keys and tokens (AWS, GitHub, Stripe, Slack, Google, JWTs), passwords and secrets, and IP addresses — plus any custom words or phrases you add yourself.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Do I need to create an account?</summary>
+        <p>No account or sign-up is required. Install the extension and it works immediately.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="policy" id="privacy-policy">
+  <div class="wrap">
+    <h2>Privacy Policy</h2>
+    <span class="updated">Last updated: July 14, 2026</span>
+
+    <p>Shieldrail ("the extension," "we," "our") is built around a simple principle: your text is yours. This policy explains, plainly, what the extension does and does not do with the content you scan.</p>
+
+    <h3>What Shieldrail accesses</h3>
+    <p>To do its job, Shieldrail reads the text you paste into its popup, and the text you type into supported AI chat sites (ChatGPT, Claude, Gemini, Perplexity), so it can check that text against its local detection patterns. This may include personally identifiable information, financial information (like card numbers), or authentication information (like API keys or passwords) — because detecting exactly that kind of content is the extension's purpose.</p>
+
+    <h3>What Shieldrail does not do</h3>
+    <ul>
+      <li>Shieldrail does not transmit the text you scan to any server. There is no Shieldrail backend.</li>
+      <li>Shieldrail does not store the text you scan, beyond the temporary in-memory processing needed to show you a result.</li>
+      <li>Shieldrail does not sell, rent, or share any data with third parties, advertisers, or data brokers.</li>
+      <li>Shieldrail does not use your data for advertising, profiling, or any purpose unrelated to the redaction feature you're using.</li>
+      <li>Shieldrail does not require or use an account, login, or any persistent user identifier.</li>
+    </ul>
+
+    <h3>What is stored, and where</h3>
+    <p>Shieldrail stores your settings — which detection categories are turned on, your custom watchlist words, and your interface preferences — using Chrome's local extension storage (<code>chrome.storage.local</code>) on your own device. This data is never synced to a remote server and is removed if you uninstall the extension.</p>
+
+    <h3>Permissions, plainly explained</h3>
+    <ul>
+      <li><strong>Storage</strong> — to save your settings and watchlist locally on your device.</li>
+      <li><strong>Context menu</strong> — to offer a right-click "Redact &amp; copy selection" option on any page.</li>
+      <li><strong>Active tab &amp; scripting</strong> — to run the redaction locally in the current tab only when you trigger that context-menu action.</li>
+      <li><strong>Host access to chat.openai.com, chatgpt.com, claude.ai, gemini.google.com, and perplexity.ai</strong> — to show the pre-submission warning banner only on these specific AI chat sites.</li>
+    </ul>
+
+    <h3>Changes to this policy</h3>
+    <p>If Shieldrail's data practices ever change, this policy will be updated and the "Last updated" date above will reflect that change before the update is made available.</p>
+
+    <h3>Contact</h3>
+    <p>Questions about this policy or the extension can be sent to <a href="mailto:privacy@shieldrail.app">privacy@shieldrail.app</a>.</p>
+  </div>
+</section>
+
+<section class="final-cta">
+  <div class="wrap">
+    <h2>Stop pasting secrets into AI chats by accident.</h2>
+    <p>Install Shieldrail and scan every message before it leaves your browser — free, forever, for individuals.</p>
+    <a class="btn btn-accent" href="#get-started">Add to Chrome — it's free</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="copyright">© 2026 Shieldrail. All rights reserved.</div>
+    <div class="foot-links">
+      <a href="#privacy-policy">Privacy Policy</a>
+      <a href="mailto:wushumaster75@gmail.com">Support</a>
+      <a href="#faq">FAQ</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const ORIGINAL = "Hey, can you help me debug this?\n\nMy email is jane.doe@example.com and my number\nis (415) 555-2671 in case you need to reach me.\n\nHere's the AWS key I'm using:\nAKIAIOSFODNN7EXAMPLE";
+  const REDACTED = "Hey, can you help me debug this?\n\nMy email is [[EMAIL REDACTED]] and my number\nis [[PHONE REDACTED]] in case you need to reach me.\n\nHere's the AWS key I'm using:\n[[API KEY REDACTED]]";
+
+  function render(mode) {
+    const el = document.getElementById("demoText");
+    const raw = mode === "redacted" ? REDACTED : ORIGINAL;
+    const escaped = raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    if (mode === "redacted") {
+      el.innerHTML = escaped.replace(/\[\[([A-Z ]+ REDACTED)\]\]/g, '<span class="tag">$1</span>');
+    } else {
+      el.innerHTML = escaped
+        .replace(/jane\.doe@example\.com/, '<span class="hot">jane.doe@example.com</span>')
+        .replace(/\(415\) 555-2671/, '<span class="hot">(415) 555-2671</span>')
+        .replace(/AKIAIOSFODNN7EXAMPLE/, '<span class="hot">AKIAIOSFODNN7EXAMPLE</span>');
+    }
+  }
+
+  const btnOriginal = document.getElementById("btnOriginal");
+  const btnRedacted = document.getElementById("btnRedacted");
+  btnOriginal.addEventListener("click", () => {
+    btnOriginal.classList.add("active");
+    btnRedacted.classList.remove("active");
+    render("original");
+  });
+  btnRedacted.addEventListener("click", () => {
+    btnRedacted.classList.add("active");
+    btnOriginal.classList.remove("active");
+    render("redacted");
+  });
+  render("original");
+</script>
+
+</body>
+</html>
